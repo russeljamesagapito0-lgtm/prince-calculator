@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PriceCalc" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Price per Kilo</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --border: #2e2e2e;
+      --text: #f0f0f0;
+      --muted: #888;
+      --accent: #c8f060;
+      --accent-dim: #a8cc48;
+      --danger: #ff6b6b;
+      --mono: 'DM Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    header {
+      padding: 56px 24px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    header p {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .main {
+      flex: 1;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    .input-prefix {
+      padding: 0 14px;
+      font-family: var(--mono);
+      font-size: 20px;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      height: 58px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .input-suffix {
+      padding: 0 14px;
+      font-family: var(--mono);
+      font-size: 15px;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      height: 58px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 500;
+      padding: 0 16px;
+      height: 58px;
+      width: 100%;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+
+    .unit-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .unit-btn {
+      padding: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .unit-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0f0f0f;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeUp 0.2s ease;
+    }
+
+    .result-card.visible {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .total-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .total-amount {
+      font-family: var(--mono);
+      font-size: 44px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .total-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .breakdown {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brow-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .brow-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .brow.total-row .brow-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .brow.total-row .brow-val {
+      font-size: 15px;
+      color: var(--accent);
+    }
+
+    .empty {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted);
+      padding: 32px 0;
+      text-align: center;
+    }
+
+    .empty-icon {
+      font-size: 40px;
+      opacity: 0.3;
+    }
+
+    .empty p {
+      font-size: 14px;
+      opacity: 0.6;
+    }
+
+    .clear-btn {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: auto;
+    }
+
+    .clear-btn:active {
+      background: var(--surface2);
+    }
+
+    .sep { height: 1px; background: var(--border); }
+
+    .install-banner {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .install-banner.show { display: flex; }
+
+    .install-btn {
+      margin-left: auto;
+      padding: 7px 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #0f0f0f;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Price Calculator</h1>
+    <p>Price per Kilo</p>
+  </header>
+
+  <div class="main">
+
+    <div class="field-group">
+      <span class="field-label">Price per kilogram</span>
+      <div class="input-wrap">
+        <span class="input-prefix">₱</span>
+        <input type="number" id="priceInput" placeholder="0.00" min="0" step="0.01" inputmode="decimal" />
+        <span class="input-suffix">/ kg</span>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Input unit</span>
+      <div class="unit-toggle">
+        <button class="unit-btn active" id="btnKg" onclick="setUnit('kg')">Kilogram (kg)</button>
+        <button class="unit-btn" id="btnG" onclick="setUnit('g')">Grams (g)</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label" id="qtyLabel">Quantity (kg)</span>
+      <div class="input-wrap">
+        <input type="number" id="qtyInput" placeholder="0" min="0" step="any" inputmode="decimal" style="padding-left: 18px;" />
+        <span class="input-suffix" id="unitSuffix">kg</span>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="result-card" id="resultCard">
+      <div>
+        <p class="total-label">Total price</p>
+        <p class="total-amount" id="totalAmount">₱0.00</p>
+        <p class="total-sub" id="totalSub"></p>
+      </div>
+      <div class="breakdown">
+        <div class="brow"><span class="brow-label">Price / kg</span><span class="brow-val" id="bPriceKg">—</span></div>
+        <div class="brow"><span class="brow-label">Price / 100g</span><span class="brow-val" id="bPrice100g">—</span></div>
+        <div class="brow"><span class="brow-label">Price / 500g</span><span class="brow-val" id="bPrice500g">—</span></div>
+        <div class="sep"></div>
+        <div class="brow total-row"><span class="brow-label">Total</span><span class="brow-val" id="bTotal">—</span></div>
+      </div>
+    </div>
+
+    <div class="empty" id="emptyState">
+      <div class="empty-icon">⚖️</div>
+      <p>Enter a price and quantity<br>to compute the total</p>
+    </div>
+
+    <button class="clear-btn" onclick="clearAll()">Clear</button>
+
+  </div>
+
+  <div class="install-banner" id="installBanner">
+    <span>Add to home screen for offline use</span>
+    <button class="install-btn" id="installBtn">Install</button>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    let unit = 'kg';
+    let deferredPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBanner').classList.add('show');
+    });
+
+    document.getElementById('installBtn').addEventListener('click', () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          document.getElementById('installBanner').classList.remove('show');
+        });
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById('installBanner').classList.remove('show');
+    });
+
+    function setUnit(u) {
+      unit = u;
+      document.getElementById('btnKg').classList.toggle('active', u === 'kg');
+      document.getElementById('btnG').classList.toggle('active', u === 'g');
+      document.getElementById('unitSuffix').textContent = u;
+      document.getElementById('qtyLabel').textContent = 'Quantity (' + u + ')';
+      compute();
+    }
+
+    function peso(n) {
+      return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function compute() {
+      const pricePerKg = parseFloat(document.getElementById('priceInput').value);
+      const qty = parseFloat(document.getElementById('qtyInput').value);
+      const card = document.getElementById('resultCard');
+      const empty = document.getElementById('emptyState');
+
+      if (isNaN(pricePerKg) || isNaN(qty) || pricePerKg <= 0 || qty <= 0) {
+        card.classList.remove('visible');
+        empty.style.display = 'flex';
+        return;
+      }
+
+      const qtyKg = unit === 'g' ? qty / 1000 : qty;
+      const total = pricePerKg * qtyKg;
+
+      const qtyDisplay = unit === 'g'
+        ? qty.toLocaleString() + ' g (' + qtyKg.toFixed(3).replace(/\.?0+$/, '') + ' kg)'
+        : qtyKg.toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 3 }) + ' kg (' + (qtyKg * 1000).toLocaleString() + ' g)';
+
+      document.getElementById('totalAmount').textContent = peso(total);
+      document.getElementById('totalSub').textContent = 'for ' + qtyDisplay;
+      document.getElementById('bPriceKg').textContent = peso(pricePerKg);
+      document.getElementById('bPrice100g').textContent = peso(pricePerKg / 10);
+      document.getElementById('bPrice500g').textContent = peso(pricePerKg / 2);
+      document.getElementById('bTotal').textContent = peso(total);
+
+      empty.style.display = 'none';
+      card.classList.add('visible');
+    }
+
+    function clearAll() {
+      document.getElementById('priceInput').value = '';
+      document.getElementById('qtyInput').value = '';
+      compute();
+    }
+
+    document.getElementById('priceInput').addEventListener('input', compute);
+    document.getElementById('qtyInput').addEventListener('input', compute);
+  </script>
+</body>
+</html>
